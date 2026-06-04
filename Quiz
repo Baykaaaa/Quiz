@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deutsch Quiz · A2–B1</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  :root {
+    --ink: #1a1208;
+    --paper: #f5f0e8;
+    --accent: #c8401a;
+    --accent2: #2a6b4a;
+    --muted: #7a6f60;
+    --card: #fffdf8;
+    --border: #d4c9b0;
+    --correct: #2a6b4a;
+    --wrong: #c8401a;
+    --shadow: 4px 4px 0px #1a1208;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 48px;
+  }
+
+  /* Noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; width: 100%; max-width: 680px; }
+
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+    padding-top: 12px;
+  }
+
+  header .lang-tag {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    display: inline-block;
+    padding: 4px 12px;
+    margin-bottom: 12px;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -1px;
+  }
+
+  header h1 em {
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  header p.sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 1px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    margin-bottom: 24px;
+  }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 0;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--ink);
+    transition: width 0.4s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  /* Question card */
+  .card {
+    background: var(--card);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow);
+    padding: 32px 28px 28px;
+    margin-bottom: 20px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-type {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+
+  .q-text {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.1rem, 3.5vw, 1.4rem);
+    font-weight: 700;
+    line-height: 1.35;
+    margin-bottom: 26px;
+    color: var(--ink);
+  }
+
+  .options {
+    display: grid;
+    gap: 10px;
+  }
+
+  .opt-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: transparent;
+    border: 2px solid var(--border);
+    padding: 14px 16px;
+    cursor: pointer;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    color: var(--ink);
+    text-align: left;
+    transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    line-height: 1.4;
+  }
+
+  .opt-btn:hover:not(:disabled) {
+    border-color: var(--ink);
+    background: #ede8dc;
+    transform: translate(-2px, -2px);
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .opt-btn .letter {
+    font-weight: 600;
+    font-size: 12px;
+    min-width: 20px;
+    padding-top: 1px;
+    color: var(--muted);
+  }
+
+  .opt-btn:disabled { cursor: default; transform: none; }
+
+  .opt-btn.correct {
+    border-color: var(--correct);
+    background: #e8f5ee;
+    color: var(--correct);
+  }
+  .opt-btn.correct .letter { color: var(--correct); }
+
+  .opt-btn.wrong {
+    border-color: var(--wrong);
+    background: #fcecea;
+    color: var(--wrong);
+  }
+  .opt-btn.wrong .letter { color: var(--wrong); }
+
+  .opt-btn.reveal {
+    border-color: var(--correct);
+    background: #f0fbf4;
+    color: var(--correct);
+    opacity: 0.65;
+  }
+
+  /* Feedback */
+  .feedback {
+    margin-top: 14px;
+    font-size: 12px;
+    padding: 10px 14px;
+    border-left: 3px solid;
+    animation: fadeIn 0.25s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  .feedback.correct { border-color: var(--correct); color: var(--correct); background: #e8f5ee; }
+  .feedback.wrong   { border-color: var(--wrong);   color: var(--wrong);   background: #fcecea; }
+
+  /* Next button */
+  .btn-next {
+    display: block;
+    width: 100%;
+    margin-top: 18px;
+    padding: 16px;
+    background: var(--ink);
+    color: var(--paper);
+    border: 2px solid var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+    box-shadow: 3px 3px 0 var(--accent);
+  }
+  .btn-next:hover { transform: translate(-2px,-2px); box-shadow: 5px 5px 0 var(--accent); }
+  .btn-next:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--accent); }
+  .btn-next:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: 3px 3px 0 var(--accent); }
+
+  /* Score screen */
+  #score-screen {
+    display: none;
+    animation: slideIn 0.35s ease;
+  }
+
+  .score-card {
+    background: var(--card);
+    border: 2px solid var(--ink);
+    box-shadow: var(--shadow);
+    padding: 40px 32px 36px;
+    text-align: center;
+  }
+
+  .score-label {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .score-number {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(4rem, 14vw, 7rem);
+    font-weight: 900;
+    line-height: 1;
+    color: var(--ink);
+  }
+
+  .score-number span { color: var(--accent); }
+
+  .score-grade {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 12px;
+    margin-bottom: 6px;
+  }
+
+  .score-msg {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 32px;
+    line-height: 1.6;
+  }
+
+  .score-breakdown {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 32px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    background: var(--paper);
+  }
+
+  .score-stat { text-align: center; }
+  .score-stat .val { font-size: 22px; font-weight: 600; font-family: 'Playfair Display', serif; }
+  .score-stat .lbl { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+  .score-stat .val.c { color: var(--correct); }
+  .score-stat .val.w { color: var(--wrong); }
+
+  .btn-retry {
+    display: inline-block;
+    padding: 16px 40px;
+    background: var(--accent);
+    color: #fff;
+    border: 2px solid var(--ink);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn-retry:hover { transform: translate(-2px,-2px); box-shadow: 6px 6px 0 var(--ink); }
+  .btn-retry:active { transform: translate(1px,1px); box-shadow: 2px 2px 0 var(--ink); }
+
+  #quiz-screen { animation: slideIn 0.3s ease; }
+
+  footer {
+    margin-top: 40px;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--border);
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="lang-tag">Deutsch · A2–B1</div>
+    <h1>Sprach<em>quiz</em></h1>
+    <p class="sub">10 zufällige Fragen · Scan & los</p>
+  </header>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="q-counter">Frage 1 / 10</span>
+        <span id="q-score-live">0 richtig</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="card" id="q-card">
+      <div class="q-type" id="q-type"></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="options"></div>
+      <div id="feedback"></div>
+    </div>
+
+    <button class="btn-next" id="btn-next" disabled onclick="nextQuestion()">Weiter →</button>
+  </div>
+
+  <!-- SCORE SCREEN -->
+  <div id="score-screen">
+    <div class="score-card">
+      <div class="score-label">Ergebnis</div>
+      <div class="score-number" id="score-big">0<span>/10</span></div>
+      <div class="score-grade" id="score-grade"></div>
+      <div class="score-msg" id="score-msg"></div>
+      <div class="score-breakdown">
+        <div class="score-stat"><div class="val c" id="stat-c">0</div><div class="lbl">Richtig</div></div>
+        <div class="score-stat"><div class="val w" id="stat-w">0</div><div class="lbl">Falsch</div></div>
+        <div class="score-stat"><div class="val" id="stat-pct">0%</div><div class="lbl">Score</div></div>
+      </div>
+      <button class="btn-retry" onclick="startQuiz()">Nochmal spielen ↺</button>
+    </div>
+  </div>
+
+  <footer>100 Fragen · Zufällige Auswahl · A2–B1 Niveau</footer>
+</div>
+
+<script>
+// ─── QUESTION BANK: 100 German A2-B1 Questions ───────────────────────────────
+const BANK = [
+  // VOCABULARY
+  {type:"Vokabular",q:"Was bedeutet 'anstrengend'?",opts:["müde","schwierig und erschöpfend","lustig","einfach"],a:1},
+  {type:"Vokabular",q:"Welches Wort passt? 'Ich muss meine Hausaufgaben ___ machen.'",opts:["bald","schnell","fertig","noch"],a:2},
+  {type:"Vokabular",q:"Was ist das Gegenteil von 'erlauben'?",opts:["helfen","verbieten","vergessen","beginnen"],a:1},
+  {type:"Vokabular",q:"Was bedeutet 'der Unterschied'?",opts:["die Ähnlichkeit","die Differenz","die Meinung","die Entscheidung"],a:1},
+  {type:"Vokabular",q:"Welches Wort gehört zur Gruppe 'Gefühle'?",opts:["der Tisch","die Enttäuschung","das Fenster","die Straße"],a:1},
+  {type:"Vokabular",q:"Was bedeutet 'sich beschweren'?",opts:["sich freuen","eine Klage äußern","sich erholen","eine Reise planen"],a:1},
+  {type:"Vokabular",q:"Was ist ein 'Mietwohnung'?",opts:["Eine Wohnung, die man kauft","Eine Wohnung, die man gemietet hat","Ein Bürogebäude","Ein Garten"],a:1},
+  {type:"Vokabular",q:"Was bedeutet 'überzeugen'?",opts:["jemanden von etwas überzeugen","jemanden schlagen","etwas kaufen","weglaufen"],a:0},
+  {type:"Vokabular",q:"Welches Wort passt? 'Sie hat einen ___ Charakter – immer freundlich.'",opts:["bösen","netten","schwierigen","langweiligen"],a:1},
+  {type:"Vokabular",q:"Was bedeutet 'der Vorschlag'?",opts:["eine Frage","eine Idee oder ein Angebot","ein Befehl","eine Ablehnung"],a:1},
+  {type:"Vokabular",q:"Was bedeutet 'neugierig'?",opts:["ängstlich","wissbegierig / interessiert","gelangweilt","traurig"],a:1},
+  {type:"Vokabular",q:"Was ist 'die Ausbildung'?",opts:["Ein Urlaub","Eine berufliche oder schulische Bildung","Ein Abenteuer","Eine Reise"],a:1},
+  {type:"Vokabular",q:"Was bedeutet 'geduldig'?",opts:["ungeduldig und nervös","ruhig und kann warten","laut und aktiv","traurig"],a:1},
+  {type:"Vokabular",q:"Welches Verb passt zu 'einen Brief'?",opts:["fahren","schreiben","essen","sehen"],a:1},
+  {type:"Vokabular",q:"Was bedeutet 'die Veranstaltung'?",opts:["ein privates Gespräch","ein geplantes Event oder eine Feier","ein Unfall","ein Essen"],a:1},
+
+  // GRAMMAR – Cases
+  {type:"Grammatik · Kasus",q:"Ergänze: 'Ich gebe ___ Mann das Buch.' (Dativ)",opts:["der","dem","den","die"],a:1},
+  {type:"Grammatik · Kasus",q:"Welcher Artikel ist richtig? 'Er kauft ___ neuen Mantel.' (Akkusativ, mask.)",opts:["der","dem","einen","ein"],a:2},
+  {type:"Grammatik · Kasus",q:"Richtig oder falsch? 'Sie hilft ihrer Schwester.'",opts:["Richtig – Dativ korrekt","Falsch – muss 'ihre Schwester' sein","Falsch – muss 'ihrem Schwester' sein","Falsch – kein Dativ nötig"],a:0},
+  {type:"Grammatik · Kasus",q:"Ergänze: 'Er denkt an ___ Arbeit.' (Akkusativ, fem.)",opts:["die","der","den","das"],a:0},
+  {type:"Grammatik · Kasus",q:"Welche Form ist korrekt? 'Wir danken ___ Lehrerin.'",opts:["die","der","das","den"],a:1},
+  {type:"Grammatik · Kasus",q:"Ergänze: 'Das Geschenk ist für ___ Kind.' (Akkusativ, neut.)",opts:["das","dem","des","die"],a:0},
+  {type:"Grammatik · Kasus",q:"Welcher Artikel passt? 'Sie hilft ___ alten Mann.' (Dativ, mask.)",opts:["der","dem","den","die"],a:1},
+
+  // GRAMMAR – Verb tenses
+  {type:"Grammatik · Zeiten",q:"Setze ins Perfekt: 'Er schläft lange.'",opts:["Er hat lange geschlafen.","Er ist lange geschlafen.","Er hatte lange schlafen.","Er schläft lange gehabt."],a:0},
+  {type:"Grammatik · Zeiten",q:"Welche Perfektform ist richtig für 'fahren'?",opts:["hat gefahren","ist gefahren","hat gefahrt","ist gefahrt"],a:1},
+  {type:"Grammatik · Zeiten",q:"Setze ins Präteritum: 'Ich bin müde.'",opts:["Ich war müde.","Ich wurde müde.","Ich bin müde gewesen.","Ich hatte müde."],a:0},
+  {type:"Grammatik · Zeiten",q:"Welche Form ist korrekt im Futur I? 'Sie ___ morgen kommen.'",opts:["wird","hat","ist","war"],a:0},
+  {type:"Grammatik · Zeiten",q:"Setze ins Perfekt: 'Wir kaufen ein Auto.'",opts:["Wir haben ein Auto gekauft.","Wir sind ein Auto gekauft.","Wir haben ein Auto gekaufen.","Wir hatten ein Auto gekauft."],a:0},
+  {type:"Grammatik · Zeiten",q:"Präteritum von 'gehen' (er/sie/es)?",opts:["geht","gegangen","ging","hat gegangen"],a:2},
+  {type:"Grammatik · Zeiten",q:"Welche Form ist Plusquamperfekt? 'Er ___ schon gegessen, als ich ankam.'",opts:["hat","hatte","wird","war"],a:1},
+
+  // GRAMMAR – Modal verbs
+  {type:"Grammatik · Modalverben",q:"Welches Modalverb drückt eine Pflicht aus?",opts:["dürfen","können","müssen","mögen"],a:2},
+  {type:"Grammatik · Modalverben",q:"'Du ___ hier nicht rauchen.' – Welches Verb zeigt Verbot?",opts:["sollst","musst","darfst nicht","kannst"],a:2},
+  {type:"Grammatik · Modalverben",q:"Was ist richtig? 'Er ___ gut Klavier spielen.'",opts:["kann","darf","soll","muss"],a:0},
+  {type:"Grammatik · Modalverben",q:"'Ich ___ heute früh aufstehen.' – Was drückt Notwendigkeit aus?",opts:["darf","will","muss","mag"],a:2},
+  {type:"Grammatik · Modalverben",q:"Konjunktiv II von 'können' (er)?",opts:["kann","konnte","könnte","dürfte"],a:2},
+
+  // GRAMMAR – Conjunctions & sentence structure
+  {type:"Grammatik · Satzbau",q:"Welche Konjunktion leitet einen Nebensatz ein?",opts:["und","aber","weil","oder"],a:2},
+  {type:"Grammatik · Satzbau",q:"Was ist richtig? 'Ich bleibe zu Hause, ___ es regnet.'",opts:["und","weil","aber","denn oder weil"],a:3},
+  {type:"Grammatik · Satzbau",q:"Wo steht das Verb in einem 'weil'-Satz?",opts:["an zweiter Stelle","am Ende","am Anfang","nach dem Subjekt"],a:1},
+  {type:"Grammatik · Satzbau",q:"Welche Verbindung zeigt einen Gegensatz?",opts:["weil","denn","obwohl","da"],a:2},
+  {type:"Grammatik · Satzbau",q:"Ergänze: '___ ich Zeit habe, lese ich gern.' (konzessive/temporale Bedeutung – Zeit)",opts:["Weil","Wenn","Obwohl","Damit"],a:1},
+  {type:"Grammatik · Satzbau",q:"Richtig: 'Er sagt, dass er krank ___.'",opts:["ist","sei","wäre","sein"],a:0},
+
+  // GRAMMAR – Adjective endings
+  {type:"Grammatik · Adjektive",q:"Ergänze: 'Das ist ein ___ Buch.' (kein Artikel, neut., Nom.)",opts:["gutes","gute","gutem","guten"],a:0},
+  {type:"Grammatik · Adjektive",q:"Ergänze: 'Sie trägt ein ___ Kleid.' (unbestimmter Artikel, neut., Akk.)",opts:["schönes","schöne","schönem","schönen"],a:0},
+  {type:"Grammatik · Adjektive",q:"Ergänze: 'Der ___ Mann wartet.' (bestimmter Artikel, mask., Nom.)",opts:["alte","alten","alter","altem"],a:0},
+  {type:"Grammatik · Adjektive",q:"Steigerung: Was ist der Superlativ von 'gut'?",opts:["besser","am besten","gutest","am gutest"],a:1},
+  {type:"Grammatik · Adjektive",q:"Komparativ von 'groß'?",opts:["größer","am größten","mehr groß","großer"],a:0},
+
+  // GRAMMAR – Prepositions
+  {type:"Grammatik · Präpositionen",q:"Welche Präposition verlangt immer den Dativ?",opts:["durch","für","mit","ohne"],a:2},
+  {type:"Grammatik · Präpositionen",q:"'Er geht ___ die Schule.' (Richtung/Akkusativ)",opts:["in","aus","bei","von"],a:0},
+  {type:"Grammatik · Präpositionen",q:"Welche Präposition steht mit Akkusativ und Dativ (Wechselpräposition)?",opts:["aus","mit","auf","von"],a:2},
+  {type:"Grammatik · Präpositionen",q:"'Das Buch liegt ___ dem Tisch.' (Lage – Dativ)",opts:["in","auf","um","durch"],a:1},
+  {type:"Grammatik · Präpositionen",q:"'Sie kommt ___ Deutschland.' (Herkunft)",opts:["nach","aus","von","zu"],a:1},
+  {type:"Grammatik · Präpositionen",q:"'Ich fahre ___ Berlin.' (Ziel, Stadt)",opts:["in","zu","nach","aus"],a:2},
+
+  // GRAMMAR – Reflexive & separable verbs
+  {type:"Grammatik · Verben",q:"Welches Verb ist reflexiv?",opts:["gehen","laufen","sich freuen","essen"],a:2},
+  {type:"Grammatik · Verben",q:"'Er ___ früh auf.' – Welches trennbare Verb passt? (aufstehen)",opts:["steht","geht","kommt","fährt"],a:0},
+  {type:"Grammatik · Verben",q:"Korrekte Form: 'Ich ___ mich über das Geschenk.'",opts:["freue","freut","freuen","gefreut"],a:0},
+  {type:"Grammatik · Verben",q:"Was ist das Partizip II von 'anrufen'?",opts:["angeruft","anrufend","gerufan","anruft"],a:0},
+  {type:"Grammatik · Verben",q:"Wie lautet der Infinitiv von 'fährt'?",opts:["gefühlt","fahren","gefahren","führen"],a:1},
+
+  // READING / COMPREHENSION
+  {type:"Leseverständnis",q:"'Der Zug fährt um 08:15 ab und kommt um 10:45 an.' Wie lang dauert die Fahrt?",opts:["2 Stunden","2 Stunden 30 Minuten","1 Stunde 45 Minuten","3 Stunden"],a:1},
+  {type:"Leseverständnis",q:"'Bitte bringen Sie Ihren Ausweis mit.' Was ist 'ein Ausweis'?",opts:["ein Dokument zur Identifikation","ein Ticket","ein Schlüssel","eine Einladung"],a:0},
+  {type:"Leseverständnis",q:"'Das Geschäft ist montags bis freitags geöffnet.' Wann ist es geschlossen?",opts:["montags","samstags und sonntags","freitags","täglich"],a:1},
+  {type:"Leseverständnis",q:"'Die Veranstaltung findet bei schlechtem Wetter im Innenraum statt.' Was bedeutet das?",opts:["Die Veranstaltung wird abgesagt.","Bei Regen findet sie drinnen statt.","Sie findet immer draußen statt.","Schlechtes Wetter ist kein Problem."],a:1},
+  {type:"Leseverständnis",q:"'Wegen Umbauarbeiten ist die Station gesperrt.' Was ist das Problem?",opts:["Es gibt keinen Zug.","Der Eingang ist nicht zugänglich.","Die Station ist dauerhaft geschlossen.","Es gibt Streik."],a:1},
+  {type:"Leseverständnis",q:"'Ich habe mich leider verspätet, weil ich den Bus verpasst habe.' Warum ist die Person spät?",opts:["Sie wollte nicht pünktlich kommen.","Sie hat den Bus nicht erwischt.","Der Bus hatte Verspätung.","Sie war krank."],a:1},
+
+  // DAILY LIFE & COMMUNICATION
+  {type:"Kommunikation",q:"Wie reagiert man höflich auf eine Einladung, die man ablehnen möchte?",opts:["Ich komme nicht.","Leider kann ich nicht, tut mir leid.","Nein, ich will nicht.","Vielleicht."],a:1},
+  {type:"Kommunikation",q:"Wie fragt man nach dem Weg? Welcher Satz ist am höflichsten?",opts:["Wo ist der Bahnhof?","Bahnhof, wo?","Entschuldigung, könnten Sie mir sagen, wo der Bahnhof ist?","Bahnhof bitte sagen."],a:2},
+  {type:"Kommunikation",q:"Was sagt man, wenn man etwas nicht verstanden hat?",opts:["Egal.","Könnten Sie das bitte wiederholen?","Ich spreche kein Deutsch.","Was auch immer."],a:1},
+  {type:"Kommunikation",q:"Wie beendet man einen formellen Brief auf Deutsch?",opts:["Tschüss!","Mit freundlichen Grüßen","Bis bald","Ciao"],a:1},
+  {type:"Kommunikation",q:"Was bedeutet 'Es macht mir nichts aus.'?",opts:["Es ist mir wichtig.","Es stört mich nicht.","Es macht mich traurig.","Ich verstehe es nicht."],a:1},
+  {type:"Kommunikation",q:"Wie sagt man höflich 'Ich hätte gerne...' beim Bestellen?",opts:["Gib mir...","Ich will...","Ich hätte gerne einen Kaffee, bitte.","Kaffee sofort!"],a:2},
+
+  // WORD FORMATION & DERIVATIVES
+  {type:"Wortbildung",q:"Was ist das Substantiv von 'entwickeln'?",opts:["die Entwicklung","der Entwickler","das Entwickeln","entwickelt"],a:0},
+  {type:"Wortbildung",q:"Welches Adjektiv kommt von 'Freude'?",opts:["freudig","freudlich","gefreut","freudend"],a:0},
+  {type:"Wortbildung",q:"Was bedeutet das Präfix 'un-' in 'unmöglich'?",opts:["sehr","nicht","wieder","noch mehr"],a:1},
+  {type:"Wortbildung",q:"Was bedeutet das Suffix '-ung' in 'Lösung'?",opts:["es macht aus einem Verb ein Substantiv","es bildet Adjektive","es bildet Verben","es bildet Adverbien"],a:0},
+  {type:"Wortbildung",q:"Wie heißt das Verb zu 'die Erklärung'?",opts:["erklären","erklärern","erklärung","geklärt"],a:0},
+  {type:"Wortbildung",q:"Was ist das Gegenteil von 'regelmäßig' mit Präfix?",opts:["unregelmäßig","misregelmäßig","regellos","geregelt"],a:0},
+
+  // NUMBERS, TIME & DATES
+  {type:"Zahlen & Zeit",q:"Wie sagt man 14:45 Uhr auf Deutsch (umgangssprachlich)?",opts:["Viertel nach drei","Viertel vor drei","Drei Uhr fünfzehn","Dreiviertel drei"],a:1},
+  {type:"Zahlen & Zeit",q:"Was ist der dritte Monat des Jahres?",opts:["Februar","April","März","Januar"],a:2},
+  {type:"Zahlen & Zeit",q:"'Übermorgen' bedeutet:",opts:["gestern","morgen","in zwei Tagen","nächste Woche"],a:2},
+  {type:"Zahlen & Zeit",q:"Wie sagt man '21' auf Deutsch?",opts:["einundzwanzig","zwanzigeins","ein und zwanzig","zwanzig eins"],a:0},
+  {type:"Zahlen & Zeit",q:"Wie lautet der Ordinalzahl von '3' (Dativ)?",opts:["dritt","dritte","dritten","dritter"],a:2},
+
+  // EVERYDAY TOPICS
+  {type:"Alltag",q:"Was macht man in einer 'Apotheke'?",opts:["Man kauft Bücher.","Man kauft Medikamente.","Man isst zu Mittag.","Man trainiert Sport."],a:1},
+  {type:"Alltag",q:"Was ist ein 'Formular'?",opts:["ein Dokument, das man ausfüllt","ein Buch","eine Einladung","eine Quittung"],a:0},
+  {type:"Alltag",q:"Was bedeutet 'umsteigen' im Kontext des Nahverkehrs?",opts:["aussteigen und zu Fuß gehen","in ein anderes Verkehrsmittel wechseln","eine Fahrkarte kaufen","den Fahrer fragen"],a:1},
+  {type:"Alltag",q:"Was ist 'die Quittung'?",opts:["ein Beleg für eine Zahlung","ein Vertrag","eine Rechnung für die Zukunft","ein Formular"],a:0},
+  {type:"Alltag",q:"Was bedeutet 'sich anmelden'?",opts:["sich verabschieden","sich registrieren oder melden","eine E-Mail schreiben","krank werden"],a:1},
+  {type:"Alltag",q:"Was macht man im 'Rathaus'?",opts:["Man kauft Lebensmittel.","Man erledigt Behördenangelegenheiten.","Man trainiert Sport.","Man geht zum Arzt."],a:1},
+
+  // CULTURE & SOCIETY
+  {type:"Kultur & Gesellschaft",q:"Was ist der 'Karneval' in Deutschland?",opts:["ein Erntefest","ein Straßen- und Maskenfest vor der Fastenzeit","ein Weihnachtsbrauch","ein Sportfest"],a:1},
+  {type:"Kultur & Gesellschaft",q:"Was bedeutet 'Kindergeld' in Deutschland?",opts:["Geld für Spielzeug","staatliche Unterstützung für Familien mit Kindern","Schulgeld","Taschengeld"],a:1},
+  {type:"Kultur & Gesellschaft",q:"Was ist 'die Mülltrennung'?",opts:["Müll verbrennen","Müll nach Material sortieren","Müll exportieren","Müll komprimieren"],a:1},
+  {type:"Kultur & Gesellschaft",q:"Was versteht man unter 'Feierabend'?",opts:["ein Feiertag","das Ende des Arbeitstages","ein Abendessen","ein Fest"],a:1},
+  {type:"Kultur & Gesellschaft",q:"Was ist typisch für 'Pfingstmontag' in Deutschland?",opts:["Es ist ein gesetzlicher Feiertag.","Es ist ein normaler Arbeitstag.","Es ist Weihnachten.","Es ist der Tag der Einheit."],a:0},
+
+  // HEALTH & BODY
+  {type:"Gesundheit",q:"Was macht man beim Arzt, wenn man krank ist?",opts:["Man kauft Medikamente selbst.","Man bekommt eine Untersuchung und Diagnose.","Man trainiert Sport.","Man schläft im Wartezimmer."],a:1},
+  {type:"Gesundheit",q:"Was bedeutet 'Fieber haben'?",opts:["sich kalt fühlen","erhöhte Körpertemperatur haben","Kopfschmerzen haben","Husten"],a:1},
+  {type:"Gesundheit",q:"Was ist 'die Krankenversicherung'?",opts:["eine Versicherung für das Auto","eine Versicherung, die Arztkosten übernimmt","ein Arztbesuch","ein Krankenhaus"],a:1},
+  {type:"Gesundheit",q:"Was empfiehlt der Arzt bei einer Erkältung meistens?",opts:["sofort operieren","viel trinken und ruhen","Sport treiben","eine Diät machen"],a:1},
+
+  // WORK & EDUCATION
+  {type:"Arbeit & Bildung",q:"Was ist ein 'Lebenslauf'?",opts:["eine Kurzgeschichte","ein Dokument mit Ausbildung und Berufserfahrung","ein Tagebuch","ein Zeugnis"],a:1},
+  {type:"Arbeit & Bildung",q:"Was bedeutet 'kündigen' (im Arbeitskontext)?",opts:["eine Stelle annehmen","das Arbeitsverhältnis beenden","Urlaub nehmen","befördert werden"],a:1},
+  {type:"Arbeit & Bildung",q:"Was ist 'das Praktikum'?",opts:["eine Vollzeitstelle","eine befristete Arbeitserfahrung, oft unbezahlt","ein Studium","ein Kurs"],a:1},
+  {type:"Arbeit & Bildung",q:"Was beschreibt 'Elternzeit' in Deutschland?",opts:["Urlaub für Studenten","bezahlte Auszeit vom Job nach der Geburt eines Kindes","Ferien für die ganze Familie","ein Weiterbildungskurs"],a:1},
+
+  // ENVIRONMENT & NATURE
+  {type:"Umwelt & Natur",q:"Was bedeutet 'nachhaltig'?",opts:["teuer","umweltfreundlich und langfristig denkend","schnell","modern"],a:1},
+  {type:"Umwelt & Natur",q:"Was ist 'der Klimawandel'?",opts:["ein Jahreswechsel","langfristige Veränderungen des Erdklimas","eine Wettervorhersage","ein Naturkatastrophe"],a:1},
+  {type:"Umwelt & Natur",q:"Was beschreibt 'erneuerbare Energie'?",opts:["Energie aus Kohle","Energie aus natürlichen, sich erneuernden Quellen wie Sonne oder Wind","Atomenergie","Energie aus Erdöl"],a:1},
+];
+
+// ─── QUIZ LOGIC ──────────────────────────────────────────────────────────────
+let session = [];
+let current = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz() {
+  session = shuffle(BANK).slice(0, 10);
+  current = 0;
+  score = 0;
+  answered = false;
+  document.getElementById('score-screen').style.display = 'none';
+  document.getElementById('quiz-screen').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  const q = session[current];
+  const total = session.length;
+
+  document.getElementById('q-counter').textContent = `Frage ${current + 1} / ${total}`;
+  document.getElementById('q-score-live').textContent = `${score} richtig`;
+  document.getElementById('prog-fill').style.width = `${(current / total) * 100}%`;
+  document.getElementById('q-type').textContent = q.type;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('feedback').innerHTML = '';
+
+  const btn = document.getElementById('btn-next');
+  btn.disabled = true;
+  btn.textContent = current < 9 ? 'Weiter →' : 'Ergebnis anzeigen →';
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt-btn';
+    b.innerHTML = `<span class="letter">${letters[i]}</span><span>${opt}</span>`;
+    b.addEventListener('click', () => selectAnswer(i, b));
+    opts.appendChild(b);
+  });
+}
+
+function selectAnswer(idx, btn) {
+  if (answered) return;
+  answered = true;
+
+  const q = session[current];
+  const allBtns = document.querySelectorAll('.opt-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const correct = idx === q.a;
+  if (correct) {
+    score++;
+    btn.classList.add('correct');
+  } else {
+    btn.classList.add('wrong');
+    allBtns[q.a].classList.add('reveal');
+  }
+
+  document.getElementById('q-score-live').textContent = `${score} richtig`;
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback ' + (correct ? 'correct' : 'wrong');
+  fb.textContent = correct
+    ? '✓ Richtig!'
+    : `✗ Falsch. Die richtige Antwort: „${q.opts[q.a]}"`;
+
+  document.getElementById('btn-next').disabled = false;
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= session.length) {
+    showScore();
+  } else {
+    renderQuestion();
+  }
+}
+
+function showScore() {
+  document.getElementById('quiz-screen').style.display = 'none';
+  const sc = document.getElementById('score-screen');
+  sc.style.display = 'block';
+
+  const pct = Math.round((score / 10) * 100);
+  document.getElementById('score-big').innerHTML = `${score}<span>/10</span>`;
+  document.getElementById('stat-c').textContent = score;
+  document.getElementById('stat-w').textContent = 10 - score;
+  document.getElementById('stat-pct').textContent = pct + '%';
+
+  let grade, msg;
+  if (score === 10)      { grade = '🏆 Ausgezeichnet!';   msg = 'Perfektes Ergebnis! Ihr Deutsch ist auf sehr hohem Niveau.'; }
+  else if (score >= 8)   { grade = '⭐ Sehr gut!';         msg = 'Fast perfekt. Noch ein bisschen Übung und Sie sind unschlagbar!'; }
+  else if (score >= 6)   { grade = '👍 Gut gemacht!';      msg = 'Solides Ergebnis auf A2–B1 Niveau. Weiter so!'; }
+  else if (score >= 4)   { grade = '📚 Nicht schlecht!';   msg = 'Noch etwas Übung nötig, aber Sie sind auf dem richtigen Weg.'; }
+  else                   { grade = '💪 Weiter üben!';      msg = 'Keine Sorge – beim nächsten Versuch wird es besser!'; }
+
+  document.getElementById('score-grade').textContent = grade;
+  document.getElementById('score-msg').textContent = msg;
+}
+
+// Start on load
+startQuiz();
+</script>
+</body>
+</html>
